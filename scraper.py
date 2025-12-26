@@ -25,7 +25,7 @@ class CompanyScraper:
         print(f"[SCRAPING] {self.url}...")
 
         
-        # Priority pages to visit
+
         priority_paths = [
             '',
             '/',
@@ -39,16 +39,16 @@ class CompanyScraper:
             '/careers'
         ]
         
-        # Fetch each page
-        for path in priority_paths[:10]:  # Max 10 pages
+        
+        for path in priority_paths[:10]:  
             try:
                 page_url = urljoin(self.base_url, path)
                 
-                # Don't revisit same URL
+                
                 if page_url in self.pages_visited:
                     continue
                 
-                # Only scrape same domain
+                
                 if urlparse(page_url).netloc != self.domain:
                     continue
                 
@@ -59,7 +59,7 @@ class CompanyScraper:
                 if response.status_code == 200:
                     soup = BeautifulSoup(response.text, 'html.parser')
                     
-                    # Remove script and style tags
+                    
                     for script in soup(['script', 'style']):
                         script.decompose()
                     
@@ -69,7 +69,7 @@ class CompanyScraper:
                 else:
                     self.errors.append(f"Page {page_url} returned {response.status_code}")
                 
-                time.sleep(1)  # Be polite - wait 1 second between requests
+                time.sleep(1)  
                 
             except requests.exceptions.Timeout:
                 self.errors.append(f"Timeout: {page_url}")
@@ -78,37 +78,37 @@ class CompanyScraper:
             except Exception as e:
                 self.errors.append(f"Error on {page_url}: {str(e)}")
         
-        # Extract company info
+        
         return self.extract_info()
     
     def extract_info(self):
         """Extract structured company information"""
         all_text = ' '.join(self.pages_content.values()).lower()
         
-        # A) IDENTITY
+        
         company_name = self.extract_company_name()
         
-        # B) BUSINESS SUMMARY
+        
         business_summary = self.extract_business_summary(all_text)
         offerings = self.extract_offerings(all_text)
         segments = self.extract_segments(all_text)
         
-        # C) EVIDENCE
+        
         key_pages = list(self.pages_content.keys())
         signals = self.find_signals(all_text)
         socials = self.find_social_links()
         
-        # D) CONTACT
+        
         emails = self.find_emails(all_text)
         phones = self.find_phones(all_text)
         address = "Not found"
         
-        # E) HIRING
+        
         careers_url = "Not found"
         if '/careers' in key_pages or '/jobs' in key_pages:
             careers_url = urljoin(self.base_url, '/careers')
         
-        # F) METADATA
+        
         result = {
             "A_IDENTITY": {
                 "company_name": company_name,
@@ -257,14 +257,14 @@ class CompanyScraper:
         """Extract email addresses using regex"""
         email_pattern = r'\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b'
         emails = list(set(re.findall(email_pattern, all_text)))
-        return emails[:5] if emails else ["Not found"]  # Return max 5
+        return emails[:5] if emails else ["Not found"] 
     
     def find_phones(self, all_text):
         """Extract phone numbers using regex"""
-        # Simple pattern for international formats
+        
         phone_pattern = r'[\+]?[(]?[0-9]{1,4}[)]?[-\s\.]?[(]?[0-9]{1,4}[)]?[-\s\.]?[0-9]{1,9}'
         phones = list(set(re.findall(phone_pattern, all_text)))
-        return phones[:3] if phones else ["Not found"]  # Return max 3
+        return phones[:3] if phones else ["Not found"]  
 
 
 def main():
@@ -278,14 +278,13 @@ def main():
     
     url = sys.argv[1]
     
-    # Validate URL
+
     if not url.startswith('http'):
         url = 'https://' + url
     
     scraper = CompanyScraper(url)
     result = scraper.scrape()
     
-    # Pretty print JSON
     print("\n" + "="*80)
     print(json.dumps(result, indent=2))
     print("="*80)
